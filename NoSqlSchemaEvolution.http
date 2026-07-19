@@ -1,0 +1,97 @@
+@NoSqlSchemaEvolution_HostAddress = http://localhost:5299
+
+### 1. Create inferred schema (first batch)
+POST {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/users/ingest
+Content-Type: application/json
+
+{
+  "mode": "SampleInference",
+  "theta": 0.8,
+  "inputData": [
+    { "name": "Alice", "age": 30, "active": true },
+    { "name": "Bob", "age": 25, "active": false }
+  ]
+}
+
+###
+
+### 2. Matching batch (no evolution)
+POST {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/users/ingest
+Content-Type: application/json
+
+{
+  "mode": "SampleInference",
+  "theta": 0.8,
+  "inputData": [
+    { "name": "Carol", "age": 28, "active": true }
+  ]
+}
+
+###
+
+### 3. Batch with new optional field (schema evolution)
+POST {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/users/ingest
+Content-Type: application/json
+
+{
+  "mode": "SampleInference",
+  "theta": 0.8,
+  "inputData": [
+    { "name": "Dave", "age": 35, "active": true, "email": "dave@example.com" }
+  ]
+}
+
+###
+
+### 4. Create manual schema
+POST {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/products/ingest
+Content-Type: application/json
+
+{
+  "mode": "ManualSchema",
+  "theta": 0.8,
+  "manualSchema": {
+    "fields": ["sku", "price", "inStock"],
+    "types": {
+      "sku": "String",
+      "price": "Float",
+      "inStock": "Boolean"
+    },
+    "properties": {
+      "sku": "Required",
+      "price": "Required",
+      "inStock": "Required"
+    }
+  },
+  "inputData": [
+    { "sku": "ABC-001", "price": 19.99, "inStock": true }
+  ]
+}
+
+###
+
+### 5. Manual schema type conflict (should reject)
+POST {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/products/ingest
+Content-Type: application/json
+
+{
+  "mode": "SampleInference",
+  "theta": 0.8,
+  "inputData": [
+    { "sku": "ABC-002", "price": "not-a-number", "inStock": true }
+  ]
+}
+
+###
+
+### 6. Get latest schema
+GET {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/users/schema
+Accept: application/json
+
+###
+
+### 7. Get schema history
+GET {{NoSqlSchemaEvolution_HostAddress}}/api/datasets/users/schema/history
+Accept: application/json
+
+###
